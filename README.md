@@ -1,8 +1,11 @@
 # 拥挤度指数 · 付鹏「小红书指数」思路的工程化复刻
 
-线上地址（GitHub Pages，每日自动更新）：{PAGES_URL}
+线上地址（GitHub Pages，每日 08:30 / 10:00 自动更新，不需本机开机）：
+https://lijiaming0829.github.io/crowding-index/
 
-备用地址（WorkBuddy 沙箱，需本机运行才更新）：https://xhs-crowding-index.app.workbuddy.host/?sharecode=NQFAYFSRH4
+仓库：https://github.com/lijiaming0829/crowding-index
+
+备用地址（WorkBuddy 沙箱，需本机客户端运行才更新）：https://xhs-crowding-index.app.workbuddy.host/?sharecode=NQFAYFSRH4
 
 ## 先看这条
 
