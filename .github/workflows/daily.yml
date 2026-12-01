@@ -1,0 +1,89 @@
+name: 每日更新拥挤度指数
+
+on:
+  schedule:
+    # GitHub 的 cron 用 UTC。北京时间 = UTC+8
+    - cron: "30 0 * * *"   # 08:30 北京时间（主更新）
+    - cron: "0 2 * * *"    # 10:00 北京时间（兜底重跑 / 刷新）
+  workflow_dispatch:        # 支持手动触发
+
+permissions:
+  contents: write           # 提交数据回仓库
+  pages: write              # 发布 Pages
+  id-token: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      - name: 采集数据并计算指数
+        run: |
+          ok=0
+          for i in 1 2 3; do
+            echo "--- 第 $i 次尝试 ---"
+            python collector.py 2>&1 | tee run.log
+            if grep -q "=== 完成 总指数" run.log; then ok=1; break; fi
+            echo "未拿到完整数据，30 秒后重试"
+            sleep 30
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::采集失败：未出现「=== 完成 总指数」，本次不发布"
+            exit 1
+          fi
+
+      - name: 数据完整性校验
+        run: |
+          python - <<'PY'
+          import json, sys
+          d = json.load(open("site/data.json", encoding="utf-8"))
+          a = d["assets"]
+          zero = [x["name"] for x in a if not x.get("price")]
+          print(f"资产 {len(a)} 个，总指数 {d['index']['value']}（{d['index']['level']}）")
+          if len(a) < 10:
+              sys.exit(f"资产数量异常：{len(a)} < 10")
+          if zero:
+              sys.exit(f"存在零价格：{zero}")
+          print("校验通过")
+          PY
+
+      - name: 提交数据变更
+        run: |
+          git config user.name "crowding-index-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -f site/data.json site/history.json site/index.html
+          if git diff --cached --quiet; then
+            echo "数据无变化，跳过提交"
+          else
+            git commit -m "data: $(TZ=Asia/Shanghai date +%F) 自动更新"
+            git push
+          fi
+
+      - name: 配置 Pages
+        uses: actions/configure-pages@v5
+
+      - name: 打包站点
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: 发布到 Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

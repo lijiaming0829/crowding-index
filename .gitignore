@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+run.log
+*.log
+.workbuddy/
+.wbapp_*.genie
+.venv/

@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拥挤度指数 · 付鹏反向指标复刻</title>
+<style>
+:root{
+  --bg:#f4f5f7;
+  --card:#ffffff;
+  --line:#e3e6eb;
+  --line-soft:#eef0f4;
+  --ink:#14161a;
+  --ink-2:#565d68;
+  --ink-3:#8a929e;
+  --hot:#d33a34;
+  --warm:#e07b22;
+  --mild:#c9a227;
+  --cool:#4a7fb5;
+  --cold:#5b6b7d;
+  --up:#d33a34;
+  --down:#1f9d55;
+  --mono:"SF Mono","JetBrains Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px}
+a{color:inherit;text-decoration:none}
+
+/* ---------- header ---------- */
+.top{border-bottom:1px solid var(--line);background:rgba(255,255,255,.86);backdrop-filter:blur(10px);position:sticky;top:0;z-index:50}
+.top-in{display:flex;align-items:center;justify-content:space-between;height:62px}
+.brand{display:flex;align-items:baseline;gap:11px}
+.brand h1{font-size:17px;font-weight:700;letter-spacing:-.2px}
+.brand .en{font-size:10.5px;letter-spacing:1.6px;color:var(--ink-3);font-family:var(--mono);text-transform:uppercase}
+.top-meta{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--ink-3);font-family:var(--mono)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--down);display:inline-block;margin-right:5px;animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ---------- notice ---------- */
+.notice-wrap{padding:16px 0 0}
+.notice{background:#fffbf0;border:1px solid #f0e2c0;border-radius:10px;padding:13px 16px;font-size:12.6px;color:#755f24;line-height:1.75;display:flex;gap:11px;align-items:flex-start}
+.notice .tag{flex-shrink:0;background:#8a6d1f;color:#fff;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:4px;letter-spacing:.6px;margin-top:1px;white-space:nowrap}
+.notice b{font-weight:600;color:#5f4c16}
+
+/* ---------- hero ---------- */
+.hero{padding:34px 0 26px}
+.hero-grid{display:grid;grid-template-columns:1fr 300px;gap:34px;align-items:center}
+@media(max-width:880px){.hero-grid{grid-template-columns:1fr;gap:20px}}
+.eyebrow{font-size:11px;letter-spacing:2px;color:var(--ink-3);font-family:var(--mono);text-transform:uppercase;margin-bottom:12px}
+.score-row{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.big-score{font-family:var(--mono);font-size:74px;line-height:.9;font-weight:600;letter-spacing:-3px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:20px;margin-bottom:9px}
+.badge i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.hero-desc{margin-top:14px;font-size:14.5px;color:var(--ink-2);max-width:560px;line-height:1.75}
+.hero-stats{display:flex;gap:26px;margin-top:22px;flex-wrap:wrap}
+.stat b{display:block;font-family:var(--mono);font-size:21px;font-weight:600;letter-spacing:-.5px}
+.stat span{font-size:11.5px;color:var(--ink-3)}
+.gauge-box{display:flex;flex-direction:column;align-items:center;gap:10px}
+.gauge-cap{font-size:11px;color:var(--ink-3);letter-spacing:1px;font-family:var(--mono)}
+
+/* ---------- section ---------- */
+.sec{padding:26px 0}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px;gap:14px;flex-wrap:wrap}
+.sec-head h2{font-size:15px;font-weight:700;letter-spacing:-.1px}
+.sec-head .hint{font-size:12px;color:var(--ink-3)}
+
+/* ---------- alerts ---------- */
+.alert-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.alert-grid{grid-template-columns:1fr}}
+.alert{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start}
+.alert .tag{font-size:10.5px;font-weight:700;letter-spacing:.6px;padding:3px 8px;border-radius:5px;white-space:nowrap;margin-top:2px}
+.alert.hot .tag{background:#fdeceb;color:var(--hot)}
+.alert.cold .tag{background:#eef3f9;color:var(--cool)}
+.alert-body{min-width:0}
+.alert-body .nm{font-weight:700;font-size:14.5px}
+.alert-body .ds{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+
+/* ---------- filters ---------- */
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{font-size:12.5px;padding:6px 13px;border-radius:18px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;transition:.15s;font-family:inherit}
+.chip:hover{border-color:#c9ced6}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* ---------- cards ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 17px 14px;cursor:pointer;transition:.16s;position:relative;overflow:hidden}
+.card:hover{border-color:#c3c9d2;box-shadow:0 6px 20px -10px rgba(20,22,26,.18);transform:translateY(-1px)}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.card-name{font-weight:700;font-size:15px;letter-spacing:-.1px}
+.card-cat{font-size:10.5px;color:var(--ink-3);margin-top:2px;letter-spacing:.4px}
+.card-score{font-family:var(--mono);font-size:27px;font-weight:600;line-height:1;letter-spacing:-1px}
+.card-lv{font-size:10.5px;font-weight:600;text-align:right;margin-top:4px}
+.bar{height:3px;background:var(--line-soft);border-radius:2px;margin:12px 0 13px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:2px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.price-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px}
+.price{font-family:var(--mono);font-size:14.5px;font-weight:600}
+.chg{font-family:var(--mono);font-size:12.5px;font-weight:600}
+.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--ink-3)}
+.factors{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fc{font-size:10px;color:var(--ink-3);text-align:center}
+.fc b{display:block;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);font-weight:600;margin-bottom:3px}
+.fbar{height:2px;background:var(--line-soft);border-radius:1px;overflow:hidden}
+.fbar i{display:block;height:100%;border-radius:1px}
+.spark{width:86px;height:26px;opacity:.55;flex-shrink:0}
+
+/* ---------- chart ---------- */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.chart-empty{color:var(--ink-3);font-size:13px;padding:20px 0;text-align:center}
+
+/* ---------- method ---------- */
+.method-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:860px){.method-grid{grid-template-columns:1fr}}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.mcard h3{font-size:13.5px;font-weight:700;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+.mcard h3 em{font-style:normal;font-family:var(--mono);font-size:10.5px;color:#fff;background:var(--ink);padding:2px 6px;border-radius:4px;letter-spacing:.5px}
+.mcard p{font-size:13px;color:var(--ink-2);line-height:1.8}
+.mcard p+p{margin-top:9px}
+.mcard b{color:var(--ink);font-weight:600}
+.factor-list{margin-top:4px}
+.fl{display:flex;gap:11px;padding:9px 0;border-bottom:1px solid var(--line-soft);font-size:12.8px}
+.fl:last-child{border-bottom:none}
+.fl .k{font-family:var(--mono);font-size:11px;color:var(--ink-3);width:38px;flex-shrink:0;padding-top:1px;letter-spacing:.3px}
+.fl .v b{font-weight:600}
+.fl .v span{color:var(--ink-3);display:block;font-size:12px;margin-top:1px}
+.warn{background:#fffbf0;border:1px solid #f2e4c2;border-radius:12px;padding:18px 22px;margin-top:14px}
+.warn h3{font-size:13px;font-weight:700;margin-bottom:7px;color:#8a6d1f}
+.warn p{font-size:12.8px;color:#7a6529;line-height:1.8}
+.warn p+p{margin-top:7px}
+
+/* ---------- modal ---------- */
+.mask{position:fixed;inset:0;background:rgba(18,20,24,.42);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:22px}
+.mask.on{display:flex}
+.modal{background:#fff;border-radius:16px;max-width:720px;width:100%;max-height:88vh;overflow:auto;padding:26px 28px;box-shadow:0 24px 70px -20px rgba(0,0,0,.4)}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.modal-title{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.modal-sub{font-size:12px;color:var(--ink-3);margin-top:4px;font-family:var(--mono)}
+.close{background:none;border:none;font-size:22px;line-height:1;color:var(--ink-3);cursor:pointer;padding:2px 6px;border-radius:6px}
+.close:hover{background:var(--line-soft);color:var(--ink)}
+.m-score{display:flex;align-items:baseline;gap:12px;margin:18px 0 4px}
+.m-score b{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:-2px;line-height:1}
+.m-rows{margin-top:18px}
+.m-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line-soft)}
+.m-row .lab{width:78px;font-size:12.5px;color:var(--ink-2);flex-shrink:0}
+.m-row .track{flex:1;height:5px;background:var(--line-soft);border-radius:3px;overflow:hidden}
+.m-row .track i{display:block;height:100%}
+.m-row .num{width:44px;text-align:right;font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
+.news-list{margin-top:8px}
+.news-item{font-size:12.5px;color:var(--ink-2);padding:7px 0;border-bottom:1px dashed var(--line-soft);display:flex;gap:10px}
+.news-item:last-child{border-bottom:none}
+.news-item .d{font-family:var(--mono);font-size:11px;color:var(--ink-3);flex-shrink:0;padding-top:2px}
+footer{border-top:1px solid var(--line);margin-top:34px;padding:24px 0 40px;font-size:12px;color:var(--ink-3);line-height:1.9}
+footer b{color:var(--ink-2);font-weight:600}
+.loading{padding:80px 0;text-align:center;color:var(--ink-3);font-family:var(--mono);font-size:13px}
+</style>
+</head>
+<body>
+<script id="payload" type="application/json">null</script>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <h1>拥挤度指数</h1>
+      <span class="en">Crowding Index</span>
+    </div>
+    <div class="top-meta">
+      <span><span class="dot"></span>每日自动更新</span>
+      <span id="updated">--</span>
+    </div>
+  </div>
+</header>
+
+<div class="notice-wrap"><div class="wrap">
+  <div class="notice">
+    <span class="tag">数据声明</span>
+    <div>本站<b>不使用任何小红书站内数据</b>——站内搜索接口需要登录态与签名，公开渠道拿不到。指数由公开行情、财经资讯热度与价格拥挤度合成，是对付鹏「小红书指数」<b>思路的工程化复刻</b>，不是他的原始指标，也未经回测验证。</div>
+  </div>
+</div></div>
+
+<main class="wrap" id="app">
+  <div class="loading">正在载入行情与指数…</div>
+</main>
+
+<script>
+/* ============ 工具 ============ */
+const $ = s => document.querySelector(s);
+const fmt = (n, d = 2) => n == null ? '—' : Number(n).toLocaleString('zh-CN', {minimumFractionDigits: d, maximumFractionDigits: d});
+const colorOf = s => s >= 88 ? 'var(--hot)' : s >= 74 ? 'var(--warm)' : s >= 58 ? 'var(--mild)' : s >= 42 ? 'var(--cool)' : 'var(--cold)';
+const bgOf = s => s >= 88 ? '#fdeceb' : s >= 74 ? '#fdf1e6' : s >= 58 ? '#fbf7e6' : s >= 42 ? '#eef3f9' : '#eef1f4';
+
+const FACTOR_META = {
+  pen: {name: '破圈度', short: '破圈', desc: '全网讨论存量（非站内）'},
+  acc: {name: '爆发度', short: '爆发', desc: '资讯密度'},
+  nar: {name: '叙事一致性', short: '叙事', desc: '狂热词占比'},
+  crw: {name: '价格拥挤', short: '拥挤', desc: '距高/量能/波动'}
+};
+
+/* ============ 主渲染 ============ */
+let DATA = null, FILTER = '全部';
+
+function render(d) {
+  DATA = d;
+  $('#updated').textContent = '更新于 ' + d.updated;
+
+  const idx = d.index;
+  const hot = d.assets[0], cold = d.assets[d.assets.length - 1];
+  const cats = ['全部', ...new Set(d.assets.map(a => a.cat))];
+
+  $('#app').innerHTML = `
+  <section class="hero">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">Retail Crowding · 付鹏反向指标复刻 · ${d.date}</div>
+        <div class="score-row">
+          <div class="big-score" style="color:${colorOf(idx.value)}">${idx.value}</div>
+          <div>
+            <span class="badge" style="color:${colorOf(idx.value)};background:${bgOf(idx.value)}"><i></i>${idx.level}</span>
+            <div style="font-size:11.5px;color:var(--ink-3);font-family:var(--mono)">市场情绪热度 / 100</div>
+          </div>
+        </div>
+        <p class="hero-desc">${idx.tip}。指数衡量「大众资金是否已经涌入」。付鹏的观察是：当小红书上的泛生活博主开始集体讨论某类资产，说明增量资金接近耗尽，他据此把这种热度当作<b style="font-weight:600">见顶的反向信号</b>。本站用公开行情与资讯热度近似这个判断，不含站内数据。</p>
+        <div class="hero-stats">
+          <div class="stat"><b style="color:var(--hot)">${idx.hot_n}</b><span>过热资产（≥74）</span></div>
+          <div class="stat"><b style="color:var(--cold)">${idx.cold_n}</b><span>冷门资产（&lt;42）</span></div>
+          <div class="stat"><b>${idx.total}</b><span>跟踪标的</span></div>
+          <div class="stat"><b>4</b><span>因子维度</span></div>
+        </div>
+      </div>
+      <div class="gauge-box">
+        ${gauge(idx.value)}
+        <div class="gauge-cap">${idx.level} / 反向信号</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="alert-grid">
+      <div class="alert hot">
+        <span class="tag">最危险</span>
+        <div class="alert-body">
+          <div class="nm">${hot.name} <span style="font-family:var(--mono);color:var(--hot);font-size:13px">${hot.score}</span></div>
+          <div class="ds">${hot.tip}。资讯密度 ${hot.factors.span != null ? '近 50 条仅覆盖 ' + hot.factors.span + ' 天' : '—'}，距 180 日高点 ${hot.factors.dd52 != null ? hot.factors.dd52 + '%' : '—'}。</div>
+        </div>
+      </div>
+      <div class="alert cold">
+        <span class="tag">最冷门</span>
+        <div class="alert-body">
+          <div class="nm">${cold.name} <span style="font-family:var(--mono);color:var(--cool);font-size:13px">${cold.score}</span></div>
+          <div class="ds">${cold.tip}。资讯密度 ${cold.factors.span != null ? '近 50 条覆盖 ' + cold.factors.span + ' 天' : '—'}，尚未进入大众视野。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head">
+      <h2>资产热度排名</h2>
+      <div class="chips" id="chips">
+        ${cats.map(c => `<button class="chip${c === FILTER ? ' on' : ''}" data-cat="${c}">${c}</button>`).join('')}
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head">
+      <h2>指数历史</h2>
+      <span class="hint" id="histHint"></span>
+    </div>
+    <div class="panel" id="histPanel"></div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head"><h2>原理与方法</h2></div>
+    <div class="method-grid">
+      <div class="mcard">
+        <h3><em>01</em>付鹏的原话是什么意思</h3>
+        <p>付鹏在一次访谈中提到，团队几年前用爬虫追踪小红书上一批<b>泛生活、颜值类女性账号</b>，观察她们集中关注、种草哪些资产。结论是：<b>这些账号集体讨论某类资产时，该资产随后往往下跌</b>，于是把它当作反向指标。</p>
+        <p>逻辑不神秘：任何行情都死于全民狂欢。启动期只有机构和小圈子在买，当小红书满屏都是「闭眼赚」「普通人也能上车」，意味着<b>最后一批场外资金已经入场</b>，没有新增买盘，只剩博弈。本质是擦鞋童理论 + 拥挤交易。</p>
+      </div>
+      <div class="mcard">
+        <h3><em>02</em>本站怎么落地，以及没做什么</h3>
+        <p>原始方法没有公开样本、公式和回测。更关键的是，<b>小红书站内数据在公开渠道拿不到</b>——搜索接口需要登录态和前端 JavaScript 生成的签名，纯 HTTP 请求一律跳登录页。所以本站<b>没有采集任何站内笔记</b>，改用可验证的公开信号复刻它的内核。</p>
+        <div class="factor-list">
+          <div class="fl"><div class="k">PEN</div><div class="v"><b>破圈度 15%</b><span>全网「资产 + 小红书」页面计数，衡量出圈程度。这是全网结果，不是站内笔记（弱信号）</span></div></div>
+          <div class="fl"><div class="k">ACC</div><div class="v"><b>爆发度 30%</b><span>近 50 条资讯覆盖的时间跨度，越短＝讨论越密集</span></div></div>
+          <div class="fl"><div class="k">NAR</div><div class="v"><b>叙事一致性 20%</b><span>标题里「暴涨/闭眼买/上车/翻倍」等狂热词占比</span></div></div>
+          <div class="fl"><div class="k">CRW</div><div class="v"><b>价格拥挤 35%</b><span>距 180 日高点距离 + 5/20 日量能比 + 20 日年化波动</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="warn">
+      <h3>数据边界，先说清楚</h3>
+      <p>① <b>本站不含小红书站内数据。</b>站内搜索需要登录态与前端签名，公开渠道无法获取；搜索引擎的 site: 限定也已实测证明无效（Bing 会直接忽略它，返回全网结果）。</p>
+      <p>② 本指数不是付鹏团队的原始指标，是对其思路的<b>工程化复刻</b>，没有经过历史回测，不能作为交易依据。</p>
+      <p>③ 行情来自东方财富、新浪财经、Gate.io；资讯热度来自东方财富资讯搜索的真实发布时间；破圈度为 Bing 全网检索计数，噪声较大，只占 15% 权重。</p>
+      <p>③ 指数高分只说明「该资产当下被高度讨论且价格拥挤」，<b>不等于立刻下跌</b>。真正的顶需要资金面、估值、流动性共同确认。</p>
+    </div>
+  </section>
+
+  <footer>
+    <b>拥挤度指数 · 付鹏反向指标复刻</b>　数据每日自动采集更新，最近一次 ${d.updated}。<br>
+    行情：东方财富 / 新浪财经 / Gate.io　·　资讯：东方财富资讯搜索　·　热度：Bing 检索计数<br>
+    本站为量化观察工具，所有内容不构成投资建议。
+  </footer>`;
+
+  renderGrid();
+  renderHist();
+
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    FILTER = c.dataset.cat;
+    document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.cat === FILTER));
+    renderGrid();
+  });
+}
+
+function gauge(v) {
+  const R = 74, C = 2 * Math.PI * R, half = C / 2, pct = Math.max(0, Math.min(100, v)) / 100;
+  const col = colorOf(v);
+  return `<svg width="190" height="112" viewBox="0 0 190 112">
+    <path d="M 21 96 A ${R} ${R} 0 0 1 169 96" fill="none" stroke="#e9ecf0" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 21 96 A ${R} ${R} 0 0 1 169 96" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round"
+      stroke-dasharray="${half}" stroke-dashoffset="${half * (1 - pct)}"/>
+    <text x="95" y="80" text-anchor="middle" font-family="var(--mono)" font-size="30" font-weight="600" fill="${col}">${v}</text>
+    <text x="21" y="110" text-anchor="middle" font-size="9.5" fill="#8a929e" font-family="var(--mono)">0</text>
+    <text x="169" y="110" text-anchor="middle" font-size="9.5" fill="#8a929e" font-family="var(--mono)">100</text>
+  </svg>`;
+}
+
+function renderGrid() {
+  const list = DATA.assets.filter(a => FILTER === '全部' || a.cat === FILTER);
+  $('#grid').innerHTML = list.map(a => {
+    const c = colorOf(a.score);
+    const chgCls = a.chg > 0.005 ? 'up' : a.chg < -0.005 ? 'down' : 'flat';
+    const sign = a.chg > 0 ? '+' : '';
+    return `<div class="card" data-id="${a.id}">
+      <div class="card-top">
+        <div>
+          <div class="card-name">${a.name}</div>
+          <div class="card-cat">${a.cat}</div>
+        </div>
+        <div>
+          <div class="card-score" style="color:${c}">${a.score}</div>
+          <div class="card-lv" style="color:${c}">${a.level}</div>
+        </div>
+      </div>
+      <div class="bar"><i style="width:${a.score}%;background:${c}"></i></div>
+      <div class="price-row">
+        <span class="price">${fmt(a.price, a.price < 10 ? 4 : 2)}</span>
+        <span class="chg ${chgCls}" style="margin-left:14px">${sign}${fmt(a.chg, 2)}%</span>
+        <span style="margin-left:auto">${sparkline(a.spark, c)}</span>
+      </div>
+      <div class="factors">
+        ${Object.keys(FACTOR_META).map(k => `
+          <div class="fc"><b>${Math.round(a.f[k])}</b><span>${FACTOR_META[k].short}</span>
+          <div class="fbar"><i style="width:${a.f[k]}%;background:${colorOf(a.f[k])}"></i></div></div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.card').forEach(el => el.onclick = () => openModal(el.dataset.id));
+}
+
+function sparkline(vals, color) {
+  if (!vals || vals.length < 3) return '';
+  const w = 104, h = 38, min = Math.min(...vals), max = Math.max(...vals), rng = max - min || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - 4 - (v - min) / rng * (h - 8)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function renderHist() {
+  if (window.__HIST__) { drawHist(window.__HIST__); return; }
+  fetch('history.json?t=' + Date.now()).then(r => r.ok ? r.json() : null)
+    .then(drawHist).catch(() => {});
+}
+
+function drawHist(h) {
+    const panel = $('#histPanel'), hint = $('#histHint');
+    if (!h || !h.market || h.market.value.length < 2) {
+      hint.textContent = '数据自 ' + (DATA.date || '今日') + ' 起每日累积';
+      panel.innerHTML = `<div class="chart-empty">尚无足够历史数据。指数每天 08:30 自动采集，累计 3 天后开始绘制趋势曲线。</div>`;
+      return;
+    }
+    const v = h.market.value, dts = h.market.dates;
+    const W = 1080, H = 190, P = 34;
+    const min = Math.min(...v), max = Math.max(...v), rng = max - min || 1;
+    const pts = v.map((y, i) => [P + i / (v.length - 1) * (W - P * 2), H - P - (y - min) / rng * (H - P * 2)]);
+    const path = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    hint.textContent = `${dts[0]} 至 ${dts[dts.length - 1]} · ${v.length} 个交易日`;
+    panel.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+      ${[0, .25, .5, .75, 1].map(t => `<line x1="${P}" y1="${(H - P - t * (H - P * 2)).toFixed(1)}" x2="${W - P}" y2="${(H - P - t * (H - P * 2)).toFixed(1)}" stroke="#eef0f4" stroke-width="1"/>`).join('')}
+      <path d="${path}" fill="none" stroke="#d33a34" stroke-width="2" stroke-linejoin="round"/>
+      ${pts.map((p, i) => i === pts.length - 1 ? `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#d33a34"/><text x="${p[0]}" y="${p[1] - 12}" text-anchor="end" font-size="12" fill="#d33a34" font-family="var(--mono)" font-weight="600">${v[i]}</text>` : '').join('')}
+      <text x="${P}" y="${H - 8}" font-size="10.5" fill="#8a929e" font-family="var(--mono)">${dts[0]}</text>
+      <text x="${W - P}" y="${H - 8}" text-anchor="end" font-size="10.5" fill="#8a929e" font-family="var(--mono)">${dts[dts.length - 1]}</text>
+    </svg>`;
+}
+
+/* ============ 详情弹层 ============ */
+function openModal(id) {
+  const a = DATA.assets.find(x => x.id === id);
+  if (!a) return;
+  const c = colorOf(a.score), chgCls = a.chg > 0 ? 'up' : a.chg < 0 ? 'down' : 'flat';
+  const mask = document.createElement('div');
+  mask.className = 'mask on';
+  mask.innerHTML = `<div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">${a.name}</div>
+        <div class="modal-sub">${a.cat} · 排名 #${a.rank} · ${a.price > 0 ? fmt(a.price, a.price < 10 ? 4 : 2) : '—'} <span class="${chgCls}">${a.chg > 0 ? '+' : ''}${fmt(a.chg, 2)}%</span></div>
+      </div>
+      <button class="close">&times;</button>
+    </div>
+    <div class="m-score">
+      <b style="color:${c}">${a.score}</b>
+      <span class="badge" style="color:${c};background:${bgOf(a.score)}"><i></i>${a.level}</span>
+      <span style="font-size:12.5px;color:var(--ink-3);margin-left:auto">${a.tip}</span>
+    </div>
+    <div style="margin-top:14px">${bigSpark(a.spark, c)}</div>
+    <div class="m-rows">
+      ${Object.keys(FACTOR_META).map(k => `
+        <div class="m-row">
+          <div class="lab">${FACTOR_META[k].name}</div>
+          <div class="track"><i style="width:${a.f[k]}%;background:${colorOf(a.f[k])}"></i></div>
+          <div class="num">${Math.round(a.f[k])}</div>
+        </div>`).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px;font-size:12.5px">
+      <div><div style="color:var(--ink-3);font-size:11.5px">距 180 日高点</div><div style="font-family:var(--mono);font-weight:600">${a.factors.dd52 != null ? a.factors.dd52 + '%' : '—'}</div></div>
+      <div><div style="color:var(--ink-3);font-size:11.5px">量能比 5/20</div><div style="font-family:var(--mono);font-weight:600">${a.factors.vol_ratio != null ? a.factors.vol_ratio : '—'}</div></div>
+      <div><div style="color:var(--ink-3);font-size:11.5px">20 日年化波动</div><div style="font-family:var(--mono);font-weight:600">${a.factors.vol20 != null ? a.factors.vol20 + '%' : '—'}</div></div>
+    </div>
+    <div style="margin-top:20px">
+      <div style="font-size:12px;color:var(--ink-3);margin-bottom:6px">近 50 条资讯覆盖 ${a.factors.span != null ? a.factors.span + ' 天' : '—'} · 近 3 天 ${a.factors.news_3d || 0} 条</div>
+      <div class="news-list">
+        ${(a.factors.news_sample || []).map(n => `<div class="news-item"><span class="d">${n.d}</span><span>${n.t}</span></div>`).join('') || '<div style="color:var(--ink-3);font-size:12.5px">暂无资讯样本</div>'}
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(mask);
+  const close = () => mask.remove();
+  mask.querySelector('.close').onclick = close;
+  mask.onclick = e => { if (e.target === mask) close(); };
+  document.addEventListener('keydown', function esc(e) {
+    if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); }
+  });
+}
+
+function bigSpark(vals, color) {
+  if (!vals || vals.length < 3) return '';
+  const W = 660, H = 120, P = 8;
+  const min = Math.min(...vals), max = Math.max(...vals), rng = max - min || 1;
+  const pts = vals.map((v, i) => [P + i / (vals.length - 1) * (W - P * 2), H - P - (v - min) / rng * (H - P * 2)]);
+  const path = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const area = path + ` L ${W - P} ${H - P} L ${P} ${H - P} Z`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;background:#fafbfc;border-radius:8px">
+    <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${color}" stop-opacity=".18"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#g1)"/>
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+/* ============ 启动 ============ */
+const __payload = (() => { try { return JSON.parse(document.getElementById('payload').textContent); } catch (e) { return null; } })();
+const __sc = new URLSearchParams(location.search).get('sharecode');
+const __q = __sc ? '?sharecode=' + encodeURIComponent(__sc) + '&t=' : '?t=';
+
+if (__payload && __payload.data) {
+  window.__HIST__ = __payload.hist;
+  render(__payload.data);
+} else {
+  fetch('data.json' + __q + Date.now())
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(render)
+    .catch(e => {
+      $('#app').innerHTML = `<div class="loading">数据加载失败：${e.message}</div>`;
+    });
+}
+</script>
+</body>
+</html>
