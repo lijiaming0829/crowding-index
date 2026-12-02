@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write           # 提交数据回仓库
+  actions: read             # deploy-pages 读取本次 run 上传的 artifact（必需）
   pages: write              # 发布 Pages
   id-token: write
 
@@ -83,6 +84,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+      - name: 等待 artifact 索引
+        run: sleep 15
 
       - name: 发布到 Pages
         id: deployment
