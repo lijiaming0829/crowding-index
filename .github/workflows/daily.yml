@@ -3,8 +3,8 @@ name: 每日更新拥挤度指数
 on:
   schedule:
     # GitHub 的 cron 用 UTC。北京时间 = UTC+8
-    - cron: "30 0 * * *"   # 08:30 北京时间（主更新）
-    - cron: "0 2 * * *"    # 10:00 北京时间（兜底重跑 / 刷新）
+    - cron: "17 0 * * *"   # 08:17 北京时间（主更新，错开整点高峰）
+    - cron: "47 1 * * *"   # 09:47 北京时间（兜底重跑，错开整点高峰）
   workflow_dispatch:        # 支持手动触发
 
 permissions:
